@@ -13,14 +13,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: Set up Python 3.11
+      - name: Set up Python 3.14
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.14"
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.2
       - name: Install ubittool dependencies
-        run: uv sync --python 3.11
+        run: uv sync --python 3.14
       - name: Run PyInstaller
         run: uv run python make.py build
       # GitHub actions upload artifact breaks permissions, so tar workaround

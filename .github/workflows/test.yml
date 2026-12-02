@@ -6,7 +6,6 @@ jobs:
   run-tests:
     strategy:
       matrix:
-        # macOS 15 Intel runner is x86_64 and macOS 14 runner is arm64
         os: [ubuntu-22.04, macos-15-intel, macos-15, windows-2022]
         python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
       fail-fast: false
@@ -40,11 +39,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-x11-0 xvfb
-      - name: Run tests (Ubuntu)
-        if: runner.os == 'Linux'
-        run: xvfb-run uv run python make.py check
       - name: Run tests
-        if: runner.os != 'Linux'
-        run: uv run python make.py check
+        run:  ${{ runner.os == 'Linux' && 'xvfb-run' || '' }} uv run python make.py check
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
