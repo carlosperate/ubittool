@@ -5,7 +5,10 @@
 import sys
 import logging
 import platform
+import traceback
 import tkinter as tk
+import tkinter.font as tkfont
+from tkinter import ttk
 from tkinter import filedialog as tkFileDialog
 from tkinter.scrolledtext import ScrolledText as tkScrolledText
 
@@ -35,6 +38,7 @@ class ReadOnlyEditor(tkScrolledText):
         self.delete = self.redirector.register(
             "delete", lambda *args, **kw: "break"
         )
+        self.config(padx=8, pady=6, borderwidth=0, highlightthickness=0)
 
     def clear(self):
         """Clear the contents of the text area."""
@@ -95,14 +99,16 @@ class ConsoleOutput(ReadOnlyEditor):
 
         :param frame: A Frame() instance to set this text editor.
         """
-        super().__init__(background="#222", foreground="#DDD", *args, **kwargs)
+        super().__init__(
+            background="#1E1E1E", foreground="#D4D4D4", *args, **kwargs
+        )
         self.config(wrap="char", width=1)
         self.activate()
 
     def activate(self):
         """Configure std out/in to send to write to the console text widget."""
-        sys.stdout = StdoutRedirector(self, text_color="#0D4")
-        sys.stderr = StdoutRedirector(self, text_color="#D00")
+        sys.stdout = StdoutRedirector(self, text_color="#6C7")
+        sys.stderr = StdoutRedirector(self, text_color="#F48771")
         logger = logging.getLogger()
         logger.setLevel(level=logging.INFO)
         logging_handler_out = logging.StreamHandler(sys.stdout)
@@ -118,20 +124,13 @@ class ConsoleOutput(ReadOnlyEditor):
         sys.stderr = sys.__stderr__
 
 
-class CmdLabel(tk.Label):
+class CmdLabel(ttk.Label):
     """A text label to contain the name of the last command executed."""
 
     def __init__(self, parent, default_text, *args, **kwargs):
-        """Set the colours in the constructor.
-
-        :param frame: A Frame() instance to set this text editor.
-        """
-        self.bg_colour = "#E5E5E5"
+        """Create the label and pack it into its parent frame."""
         self.cmd_title = tk.StringVar(value="Command: Select from the Menu")
-        parent.config(borderwidth=1, background=self.bg_colour)
-        super().__init__(
-            parent, background=self.bg_colour, textvariable=self.cmd_title
-        )
+        super().__init__(parent, textvariable=self.cmd_title, padding=(6, 4))
         self.set_text(default_text)
         self.pack(side="left", fill="x")
         parent.pack(fill="x", expand=False)
@@ -163,37 +162,45 @@ class UBitToolWindow(tk.Tk):
     CMD_COMPARE_FLASH = "Compare full flash contents (Intel Hex)"
     CMD_COMPARE_UICR = "Compare UICR Customer (Intel Hex)"
 
+    WELCOME = (
+        "Connect a micro:bit with a USB cable, then pick an action from the "
+        "menus:\n\n"
+        "  micro:bit  Read the MicroPython code or the runtime\n"
+        "  nrf        Read or compare the flash, RAM and UICR\n"
+        "  File       Open a file, or save what is shown here\n"
+    )
+
     def __init__(self, *args, **kwargs):
         """Initialise the window."""
         super().__init__(*args, **kwargs)
         self.title("uBitTool v{}".format(__version__))
-        self.geometry("{}x{}".format(600, 480))
+        self.geometry("{}x{}".format(800, 600))
+        self.minsize(480, 360)
+        tkfont.nametofont("TkFixedFont").configure(size=13)
 
         self.menu_bar = tk.Menu(self)
         self.set_menu_bar(self.menu_bar)
         self.bind_shortcuts()
 
-        self.frame_title = tk.Frame(self)
+        self.frame_title = ttk.Frame(self)
         self.cmd_title = CmdLabel(self.frame_title, "Select from the Menu")
+        self.status = tk.StringVar()
+        ttk.Label(
+            self.frame_title, textvariable=self.status, padding=(6, 4)
+        ).pack(side="right")
 
-        self.paned_window = tk.PanedWindow(
-            orient=tk.VERTICAL,
-            sashrelief="groove",
-            sashpad=0,
-            sashwidth=5,
-            showhandle=True,
-            handlesize=10,
-        )
+        self.paned_window = ttk.PanedWindow(self, orient=tk.VERTICAL)
         self.paned_window.pack(fill=tk.BOTH, expand=1)
 
         self.text_viewer = TextViewer()
-        self.paned_window.add(self.text_viewer)
+        self.paned_window.add(self.text_viewer, weight=3)
 
-        self.console = ConsoleOutput()
-        self.paned_window.add(self.console)
+        self.console = ConsoleOutput(height=8)
+        self.paned_window.add(self.console, weight=1)
 
         # instead of closing the window, execute a function
         self.protocol("WM_DELETE_WINDOW", self.app_quit)
+        self.text_viewer.replace(self.WELCOME)
 
     def set_menu_bar(self, menu):
         """Create the menu bar with all user options.
@@ -225,9 +232,17 @@ class UBitToolWindow(tk.Tk):
         # Helper function to execute commands and display their output
         def execute_cmd(cmd_str, cmd_function, *args, **kwargs):
             self.set_next_cmd(cmd_str)
+            self.status.set("Reading...")
+            self.config(cursor="watch")
             self.update()
-            output_str = cmd_function(*args, **kwargs)
-            self.text_viewer.replace(output_str)
+            try:
+                self.text_viewer.replace(cmd_function(*args, **kwargs))
+                self.status.set("Done")
+            except Exception as e:
+                traceback.print_exc()
+                self.text_viewer.replace("Could not complete:\n\n{}".format(e))
+                self.status.set("Failed")
+            self.config(cursor="")
 
         # Menu item micro:bit
         self.ubit_menu = tk.Menu(menu, tearoff=0)

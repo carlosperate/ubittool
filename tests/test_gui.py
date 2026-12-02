@@ -135,6 +135,26 @@ def test_read_python_code(mock_read_python_code, gui_window):
     assert gui_window.cmd_title.cmd_title.get() == "Command: {}".format(
         gui_window.CMD_READ_CODE
     )
+    assert gui_window.status.get() == "Done"
+
+
+@mock.patch("ubittool.gui.cmds.read_python_code", autospec=True)
+def test_read_error(mock_read_python_code, gui_window):
+    """Test a failing command shows its error in the viewer."""
+    mock_read_python_code.side_effect = Exception("No boards found")
+
+    gui_window.ubit_menu.invoke(0)
+
+    editor_content = gui_window.text_viewer.get(1.0, "end-1c")
+    assert "No boards found" in editor_content
+    assert gui_window.status.get() == "Failed"
+    assert gui_window["cursor"] == ""
+
+
+def test_welcome_text(gui_window):
+    """Test the viewer shows the welcome text before any command."""
+    editor_content = gui_window.text_viewer.get(1.0, "end-1c")
+    assert editor_content == gui_window.WELCOME
 
 
 @mock.patch("ubittool.gui.cmds.read_micropython", autospec=True)
