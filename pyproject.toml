@@ -31,7 +31,7 @@ classifiers = [
 dependencies = [
   "IntelHex>=2.2.1",
   "uflash>=1.1.0,<1.2.1",
-  "pyocd==0.36.0",
+  "pyocd==0.44.1",
   "click>=7.0",
 ]
 
