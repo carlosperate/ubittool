@@ -26,8 +26,12 @@ try:
 except ImportError:  # pragma: no cover
     GUI_AVAILABLE = False
 
+DESCRIPTION = "{} utility to read content from the micro:bit.".format(
+    "CLI and GUI" if GUI_AVAILABLE else "CLI"
+)
 
-@click.group(help="uBitTool v{}.\n\n{}".format(__version__, __doc__))
+
+@click.group(help="uBitTool v{}.\n\n{}".format(__version__, DESCRIPTION))
 def cli():
     """Click entry point."""
     pass

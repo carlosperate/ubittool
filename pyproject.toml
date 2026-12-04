@@ -39,7 +39,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "pyinstaller>=5.13.2",
+  "pyinstaller>=6.22",
   "macholib>=1.8; sys_platform == 'darwin'",
   "pywin32>=303; sys_platform == 'win32'",
   "pywin32-ctypes>=0.2.0; sys_platform == 'win32'",

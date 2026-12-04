@@ -27,6 +27,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      # uv's Linux Python has a Tk without Xft, which only has X's core fonts
       - name: Set up Python 3.14
         uses: actions/setup-python@v7
         with:
@@ -41,17 +42,19 @@ jobs:
         shell: bash
         run: |
           NAME="ubittool-$(uv version --short)-${{ matrix.platform }}"
-          EXT="${{ runner.os == 'Windows' && '.exe' || '' }}"
           mkdir upload
-          CLI="upload/$NAME-cli$EXT"
-          cp "dist/ubittool-cli$EXT" "$CLI"
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            # ditto keeps the app's symlinks, permissions and signature
-            GUI="upload/$NAME-gui.app.zip"
-            ditto -c -k --keepParent dist/ubittool-gui.app "$GUI"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            CLI="upload/$NAME-cli.exe"
+            GUI="upload/$NAME-gui.exe"
+            cp dist/ubittool-cli.exe "$CLI"
+            cp dist/ubittool-gui.exe "$GUI"
           else
-            GUI="upload/$NAME-gui$EXT"
-            cp "dist/ubittool-gui$EXT" "$GUI"
+            # A downloaded file loses its executable bit, a tarball keeps it
+            APP="ubittool-gui${{ runner.os == 'macOS' && '.app' || '' }}"
+            CLI="upload/$NAME-cli.tar.gz"
+            GUI="upload/$NAME-gui.tar.gz"
+            tar -czf "$CLI" -C dist ubittool-cli
+            tar -czf "$GUI" -C dist "$APP"
           fi
           echo "CLI_FILE=$CLI" >> "$GITHUB_ENV"
           echo "GUI_FILE=$GUI" >> "$GITHUB_ENV"
@@ -65,8 +68,8 @@ jobs:
           path: ${{ env.GUI_FILE }}
           archive: false
       # Run the tests as the last step, we might still want the installed to be
-      # uploaded, but we should catch issues runnning the tests,
-      # specifically the GitHub Python builds with tkinker in macOS
+      # uploaded, but we should catch issues running the tests,
+      # specifically the how tkinter was set up in the Python builds used
       - name: Run tests
         if: runner.os != 'Linux'
         run: uv run python make.py check
@@ -89,7 +92,7 @@ jobs:
         with:
           path: release/
           merge-multiple: true
-          # Otherwise the macOS .app.zip is unzipped
+          # Attach the files as uploaded, without extracting any
           skip-decompress: true
       - name: Upload to the GitHub release
         env:

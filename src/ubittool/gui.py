@@ -176,7 +176,7 @@ class UBitToolWindow(tk.Tk):
         self.title("uBitTool v{}".format(__version__))
         self.geometry("{}x{}".format(800, 600))
         self.minsize(480, 360)
-        tkfont.nametofont("TkFixedFont").configure(size=11)
+        tkfont.nametofont("TkFixedFont").configure(size=10)
 
         self.menu_bar = tk.Menu(self)
         self.set_menu_bar(self.menu_bar)

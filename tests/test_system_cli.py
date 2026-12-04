@@ -57,7 +57,7 @@ def test_help():
     for output in outputs:
         assert b"Usage: ubit [OPTIONS] COMMAND [ARGS]..." in output
         assert str.encode("uBitTool v{}".format(__version__)) in output
-        assert str.encode(cli.__doc__) in output
+        assert str.encode(cli.DESCRIPTION) in output
 
 
 def test_read_code(check_no_board_connected):
