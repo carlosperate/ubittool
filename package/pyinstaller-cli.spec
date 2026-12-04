@@ -3,6 +3,7 @@
 # https://github.com/pyocd/pyOCD/issues/1529#issuecomment-1758960044
 import os
 import pathlib
+import sys
 
 from PyInstaller.utils.hooks import get_package_paths, collect_entry_point
 
@@ -16,7 +17,8 @@ datas = [
 
 # Right now we exclude cmsis_pack_manager, but could be needed in the future
 # datas.append((get_package_paths('cmsis_pack_manager')[1], 'cmsis_pack_manager'))
-excludes = ['cmsis_pack_manager']
+# pyocd only uses capstone to disassemble, prettytable imports sqlite3 only for type hints
+excludes = ['cmsis_pack_manager', 'capstone', 'sqlite3']
 
 # For the CLI version we don't want to include the gui command
 excludes.append('tkinter')
@@ -38,8 +40,13 @@ a = Analysis(['../src/ubittool/cli.py'],
 # This removes the pyocd/target/builtin/target_xxxx.py files unless for Nordic.
 # And replaces the svd_data.zip file with a slimmer version manually modified.
 # Datas format: ("<package_path_to_file>", "<full_path_to_file>", 'DATA')
-modified_datas = [d for d in a.datas if d[0] != 'pyocd/debug/svd/svd_data.zip' and
-    not (d[0].startswith("pyocd/target/builtin/target_") and not d[0].startswith("pyocd/target/builtin/target_nRF"))]
+def keep_data(dest):
+    dest = dest.replace('\\', '/')  # Windows paths use backslashes
+    other_target = (dest.startswith('pyocd/target/builtin/target_') and
+                    not dest.startswith('pyocd/target/builtin/target_nRF'))
+    return dest != 'pyocd/debug/svd/svd_data.zip' and not other_target
+
+modified_datas = [d for d in a.datas if keep_data(d[0])]
 
 modified_datas.append((
     'pyocd/debug/svd/svd_data.zip',
@@ -58,7 +65,8 @@ exe = EXE(pyz,
           a.zipfiles,
           a.datas,
           name='ubittool-cli',
-          strip=False,
+          # Linux Python libraries keep debug symbols, other OSes gain little
+          strip=sys.platform.startswith('linux'),
           upx=False,
           # False hides the cli window, useful ON to debug
           console=True,

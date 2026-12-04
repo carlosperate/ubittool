@@ -1,12 +1,27 @@
 name: Build Executables
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
 
 jobs:
   pyinstaller-build:
     strategy:
       matrix:
-        os: [ubuntu-22.04, macos-15-intel, macos-15, windows-2022]
+        include:
+          - os: ubuntu-22.04
+            platform: linux
+          - os: macos-15-intel
+            platform: macos-x64
+          - os: macos-15
+            platform: macos-arm64
+          - os: windows-2022
+            platform: win
       fail-fast: false
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -22,14 +37,33 @@ jobs:
         run: uv sync --python 3.14
       - name: Run PyInstaller
         run: uv run python make.py build
-      # GitHub actions upload artifact breaks permissions, so tar workaround
-      # https://github.com/actions/upload-artifact/issues/38
-      - name: Tar files
-        run: tar -cvf ubittool-${{ runner.os }}-${{ runner.arch }}.tar dist
+      - name: Name the executables with version and platform
+        shell: bash
+        run: |
+          NAME="ubittool-$(uv version --short)-${{ matrix.platform }}"
+          EXT="${{ runner.os == 'Windows' && '.exe' || '' }}"
+          mkdir upload
+          CLI="upload/$NAME-cli$EXT"
+          cp "dist/ubittool-cli$EXT" "$CLI"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            # ditto keeps the app's symlinks, permissions and signature
+            GUI="upload/$NAME-gui.app.zip"
+            ditto -c -k --keepParent dist/ubittool-gui.app "$GUI"
+          else
+            GUI="upload/$NAME-gui$EXT"
+            cp "dist/ubittool-gui$EXT" "$GUI"
+          fi
+          echo "CLI_FILE=$CLI" >> "$GITHUB_ENV"
+          echo "GUI_FILE=$GUI" >> "$GITHUB_ENV"
+      # Each file is its own artifact, named after the file, not zipped
       - uses: actions/upload-artifact@v7
         with:
-          name: ubittool-${{ runner.os }}-${{ runner.arch }}
-          path: ubittool-${{ runner.os }}-${{ runner.arch }}.tar
+          path: ${{ env.CLI_FILE }}
+          archive: false
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.GUI_FILE }}
+          archive: false
       # Run the tests as the last step, we might still want the installed to be
       # uploaded, but we should catch issues runnning the tests,
       # specifically the GitHub Python builds with tkinker in macOS
@@ -42,3 +76,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-x11-0 xvfb
           xvfb-run uv run python make.py check
+
+  release-upload:
+    if: github.event_name == 'release'
+    needs: pyinstaller-build
+    name: Attach executables to the release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release/
+          merge-multiple: true
+          # Otherwise the macOS .app.zip is unzipped
+          skip-decompress: true
+      - name: Upload to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" release/* --repo "$GITHUB_REPOSITORY" --clobber
