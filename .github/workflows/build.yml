@@ -6,7 +6,6 @@ jobs:
   pyinstaller-build:
     strategy:
       matrix:
-        # macOS 15 Intel runner is x86_64 and macOS 14 runner is arm64
         os: [ubuntu-22.04, macos-15-intel, macos-15, windows-2022]
       fail-fast: false
     name: ${{ matrix.os }}

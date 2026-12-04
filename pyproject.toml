@@ -11,7 +11,9 @@ authors = [
 ]
 license = { text = "MIT" }
 readme = "README.md"
-requires-python = ">=3.8, <3.16"
+# Python 3.15 is excluded until hidapi (a PyOCD dependency) publishes 3.15 wheels, as its
+# Windows source build fails: https://github.com/trezor/cython-hidapi/pull/208
+requires-python = ">=3.8, <3.15"
 keywords = ["microbit", "micro:bit", "bbcmicrobit", "ubittool"]
 classifiers = [
   "Development Status :: 4 - Beta",
