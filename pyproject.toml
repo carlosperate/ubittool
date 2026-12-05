@@ -35,6 +35,8 @@ dependencies = [
   "uflash>=1.1.0,<1.2.1",
   "pyocd==0.44.1",
   "click>=7.0",
+  "sv-ttk>=2.6.0",
+  "darkdetect>=0.8.0",
 ]
 
 [dependency-groups]

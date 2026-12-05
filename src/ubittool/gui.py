@@ -4,6 +4,7 @@
 
 import sys
 import logging
+import functools
 import platform
 import traceback
 import tkinter as tk
@@ -12,32 +13,35 @@ from tkinter import ttk
 from tkinter import filedialog as tkFileDialog
 from tkinter.scrolledtext import ScrolledText as tkScrolledText
 
-try:
-    from idlelib.WidgetRedirector import WidgetRedirector
-except ImportError:
-    from idlelib.redirector import WidgetRedirector
+import darkdetect
+import sv_ttk
 
 from ubittool import __version__
 from ubittool import cmds
 
 
 class ReadOnlyEditor(tkScrolledText):
-    """Implement a read only mode text editor class with scroll bar.
+    """A text editor with a scroll bar, that only the app's code can change.
 
-    Done by replacing the bindings for the insert and delete events. From:
-    http://stackoverflow.com/questions/3842155/is-there-a-way-to-make-the-tkinter-text-widget-read-only
+    A Tcl proc replaces the widget command and drops the insert and delete
+    calls of Tk's key bindings; self.insert and self.delete still edit.
     """
 
     def __init__(self, *args, **kwargs):
-        """Init the class and set the insert and delete event bindings."""
+        """Init the class and put the read-only proc in front of the widget."""
         super().__init__(*args, **kwargs)
-        self.redirector = WidgetRedirector(self)
-        self.insert = self.redirector.register(
-            "insert", lambda *args, **kw: "break"
+        orig = self._w + "_orig"
+        self.tk.call("rename", self._w, orig)
+        # Tcl, not Python, so that tk_setPalette can catch its errors
+        self.tk.call(
+            "proc",
+            self._w,
+            "cmd args",
+            "if {$cmd in {insert delete}} return\n"
+            "tailcall %s $cmd {*}$args" % orig,
         )
-        self.delete = self.redirector.register(
-            "delete", lambda *args, **kw: "break"
-        )
+        self.insert = functools.partial(self.tk.call, orig, "insert")
+        self.delete = functools.partial(self.tk.call, orig, "delete")
         self.config(padx=8, pady=6, borderwidth=0, highlightthickness=0)
 
     def clear(self):
@@ -99,11 +103,14 @@ class ConsoleOutput(ReadOnlyEditor):
 
         :param frame: A Frame() instance to set this text editor.
         """
-        super().__init__(
-            background="#1E1E1E", foreground="#D4D4D4", *args, **kwargs
-        )
+        super().__init__(*args, **kwargs)
         self.config(wrap="char", width=1)
+        self.set_colours()
         self.activate()
+
+    def set_colours(self):
+        """Use the console's own dark colours, whatever the window theme."""
+        self.config(background="#1E1E1E", foreground="#D4D4D4")
 
     def activate(self):
         """Configure std out/in to send to write to the console text widget."""
@@ -173,6 +180,8 @@ class UBitToolWindow(tk.Tk):
     def __init__(self, *args, **kwargs):
         """Initialise the window."""
         super().__init__(*args, **kwargs)
+        # Hidden until themed, or it first shows sv-ttk's colours unfixed
+        self.withdraw()
         self.title("uBitTool v{}".format(__version__))
         self.geometry("{}x{}".format(800, 600))
         self.minsize(480, 360)
@@ -201,6 +210,25 @@ class UBitToolWindow(tk.Tk):
         # instead of closing the window, execute a function
         self.protocol("WM_DELETE_WINDOW", self.app_quit)
         self.text_viewer.replace(self.WELCOME)
+
+        self.dark_mode = None
+        self.follow_os_theme()
+        self.deiconify()
+
+    def follow_os_theme(self):
+        """Match the OS light or dark mode, and check it again in 2 s."""
+        dark = bool(darkdetect.isDark())
+        if dark != self.dark_mode:
+            self.dark_mode = dark
+            sv_ttk.set_theme("dark" if dark else "light", self)
+            # sv-ttk recolours Tk widgets at idle, so ours go after that
+            self.update_idletasks()
+            self.console.set_colours()
+            if dark:
+                self.text_viewer.config(background="#2B2B2B")
+            else:  # Tk 8.6 keeps a colour the app set, Tk 9 resets it
+                self.text_viewer.config(background=self.cget("background"))
+        self.theme_check = self.after(2000, self.follow_os_theme)
 
     def set_menu_bar(self, menu):
         """Create the menu bar with all user options.
@@ -382,6 +410,7 @@ class UBitToolWindow(tk.Tk):
 
     def app_quit(self, event=None):
         """Quit the app."""
+        self.after_cancel(self.theme_check)
         self.console.deactivate()
         self.destroy()
 

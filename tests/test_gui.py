@@ -7,6 +7,7 @@ from unittest import mock
 import tkinter
 
 import pytest
+import sv_ttk
 
 from ubittool.gui import UBitToolWindow, open_gui
 
@@ -46,6 +47,42 @@ def test_window_console(capsys):
 
     assert std_out_content in console_widget_content
     assert std_err_content in console_widget_content
+
+
+@mock.patch("ubittool.gui.darkdetect.isDark", autospec=True)
+def test_follow_os_theme(mock_is_dark, gui_window):
+    """Test the theme follows the OS, and the console keeps its colours."""
+    mock_is_dark.return_value = True
+    gui_window.follow_os_theme()
+
+    assert sv_ttk.get_theme(gui_window) == "dark"
+    assert gui_window.text_viewer.cget("background") == "#2B2B2B"
+    assert gui_window.console.cget("background") == "#1E1E1E"
+
+    mock_is_dark.return_value = False
+    gui_window.follow_os_theme()
+
+    assert sv_ttk.get_theme(gui_window) == "light"
+    theme_background = gui_window.cget("background")
+    assert gui_window.text_viewer.cget("background") == theme_background
+    assert gui_window.console.cget("background") == "#1E1E1E"
+
+    # mainloop re-raises errors from Python callbacks that Tcl caught
+    gui_window.after(100, gui_window.quit)
+    gui_window.mainloop()
+
+
+def test_read_only_editor(gui_window):
+    """Test Tk's bindings can't edit the text, but the app's code can."""
+    viewer = gui_window.text_viewer
+    viewer.replace("app text")
+
+    gui_window.tk.call(viewer._w, "insert", "1.0", "typed ")
+    gui_window.tk.call(viewer._w, "delete", "1.0", "end")
+
+    assert viewer.get("1.0", "end-1c") == "app text"
+    with pytest.raises(tkinter.TclError):
+        viewer.cget("troughcolor")
 
 
 def test_menu_bar_presence(gui_window):
