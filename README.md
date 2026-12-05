@@ -1,11 +1,10 @@
 # uBitTool
 
-[![Code coverage](https://codecov.io/gh/carlosperate/ubittool/branch/master/graph/badge.svg)](https://codecov.io/gh/carlosperate/ubittool)
+[![Code coverage](https://codecov.io/gh/carlosperate/ubittool/branch/main/graph/badge.svg)](https://codecov.io/gh/carlosperate/ubittool)
 [![CI: Tests](https://github.com/carlosperate/ubittool/actions/workflows/test.yml/badge.svg)](https://github.com/carlosperate/ubittool/actions/workflows/test.yml)
 [![CI: Build](https://github.com/carlosperate/ubittool/actions/workflows/build.yml/badge.svg)](https://github.com/carlosperate/ubittool/actions/workflows/build.yml)
 [![PyPI versions](https://img.shields.io/pypi/pyversions/ubittool.svg)](https://pypi.org/project/ubittool/)
 ![Supported Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOs%20%7C%20Linux-blue)
-[![Code style Black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/ambv/black)
 [![PyPI - License](https://img.shields.io/pypi/l/ubittool.svg)](LICENSE)
 
 uBitTool is a command line and GUI application to interface with the micro:bit.
@@ -17,10 +16,10 @@ It can:
 - Flash the micro:bit
 - Compare the contents of the micro:bit flash against a local hex file
 
-![screenshots](https://www.embeddedlog.com/ubittool/assets/img/screenshots-white.png)
+![screenshots](https://carlosperate.github.io/ubittool/assets/img/screenshots-white.png)
 
 <p align="center">
-  <img src="https://www.embeddedlog.com/ubittool/assets/img/terminal-recording.svg" alt="terminal recording demo">
+  <img src="https://carlosperate.github.io/ubittool/assets/img/terminal-recording.svg" alt="terminal recording demo">
 </p>
 
 ## Docs

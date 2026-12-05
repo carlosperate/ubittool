@@ -54,11 +54,15 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  build   Build the CLI and GUI executables.
-  check   Run all the checkers and tests.
-  clean   Remove unnecessary files (like build outputs).
-  linter  Run Flake8 linter with all its plugins.
-  test    Run PyTests with the coverage plugin.
+  build         Build the CLI and GUI executables.
+  check         Run all the checkers and tests.
+  clean         Remove unnecessary files (like build outputs).
+  linter        Run Ruff linter.
+  package       Build the Python Package.
+  publish       Publish the Python Package to PyPI.
+  publish-test  Publish the Python Package to the TestPyPI repository.
+  style         Run Ruff formatter check.
+  test          Run PyTests with the coverage plugin.
 ```
 
 These docs will only cover the most important commands for development, but

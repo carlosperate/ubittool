@@ -75,7 +75,7 @@ ubit --help
 Or from this directory if you have clone and installed the repository:
 
 ```
-python -m ubit --help
+python -m ubittool --help
 ```
 
 To retrieve the user Python code:
@@ -93,7 +93,7 @@ ubit read-flash
 To compare the flash contents with a hex file:
 
 ```
-ubit compare-flash file-to-compare-against.hex
+ubit compare -f file-to-compare-against.hex
 ```
 
 To run the GUI:

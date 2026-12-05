@@ -29,8 +29,10 @@ applications your Operating System might show you a warning about this.
 
 ### macOS
 
-Download the latest version for `mac` from the
-[GitHub Releases page](https://github.com/carlosperate/ubittool/releases).
+Download the latest version for `macos-arm64` (Apple Silicon) or `macos-x64`
+(Intel) from the
+[GitHub Releases page](https://github.com/carlosperate/ubittool/releases),
+and double click the `.tar.gz` file to extract the application.
 
 If you double click on the executable in macOS you might see a warning like
 this one:
@@ -68,7 +70,7 @@ the Apple support website:
 
 ## Python Package
 
-This application is provided as a Python 3 (>=3.6) package.
+This application is provided as a Python 3 (>=3.8) package.
 
 Using [pipx](https://pipxproject.github.io/pipx/) is not necessary, but highly
 encouraged, as it will automatically create a virtual environment, install
@@ -85,7 +87,7 @@ Then:
 $ pipx install ubittool
 ```
 
-Alternatively, create a Python 3 (>=3.6) virtual environment and install the
+Alternatively, create a Python 3 (>=3.8) virtual environment and install the
 `ubittool` package inside:
 
 ```
